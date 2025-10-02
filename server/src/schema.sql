@@ -1,0 +1,86 @@
+CREATE DATABASE IF NOT EXISTS fraudout CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE fraudout;
+
+-- USERS
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100) NOT NULL,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  company VARCHAR(191) NOT NULL,
+  location VARCHAR(191) NOT NULL,
+  phone VARCHAR(50),
+  role ENUM('ADMIN','USER') NOT NULL DEFAULT 'USER',
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  rejection_reason VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_users_status (status)
+);
+
+-- FRAUDSTERS
+CREATE TABLE IF NOT EXISTS fraudsters (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  id_number VARCHAR(100) NOT NULL UNIQUE,
+  full_name VARCHAR(191),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- FLAGS
+CREATE TABLE IF NOT EXISTS flags (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  fraudster_id BIGINT UNSIGNED NOT NULL,
+  created_by_user_id BIGINT UNSIGNED NOT NULL,
+  reason TEXT NOT NULL,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  rejection_reason VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_flags_fraudster FOREIGN KEY (fraudster_id) REFERENCES fraudsters(id) ON DELETE CASCADE,
+  CONSTRAINT fk_flags_user FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_flags_status (status),
+  INDEX idx_flags_fraudster (fraudster_id)
+);
+
+-- DOCUMENTS
+CREATE TABLE IF NOT EXISTS documents (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  flag_id BIGINT UNSIGNED NOT NULL,
+  filename VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  size_bytes BIGINT UNSIGNED NOT NULL,
+  storage_path VARCHAR(500) NOT NULL,
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_docs_flag FOREIGN KEY (flag_id) REFERENCES flags(id) ON DELETE CASCADE,
+  INDEX idx_docs_flag (flag_id)
+);
+
+-- NOTIFICATIONS
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  type VARCHAR(50) NOT NULL,
+  payload JSON NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- USER_NOTIFICATIONS
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  notification_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  CONSTRAINT fk_un_notif FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE,
+  CONSTRAINT fk_un_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_un_user (user_id),
+  INDEX idx_un_read (is_read)
+);
+
+-- SEED ADMIN
+INSERT INTO users (first_name,last_name,email,password_hash,company,location,role,status)
+VALUES ('System','Admin','admin@fraudout.local',
+        '$2b$10$Qqf1cS4mN5m9r8w0gQAHye5l7JadwG0Yw8xQqj9bqz6o2wCqg6mDW',
+        'FraudOut','HQ','ADMIN','APPROVED')
+ON DUPLICATE KEY UPDATE email=email;
+

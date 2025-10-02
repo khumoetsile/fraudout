@@ -1,0 +1,21 @@
+{
+  "name": "fraudout",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "cd server && npm i && cd ../web && npm i",
+    "start": "concurrently \"npm:serve:server\" \"npm:serve:web\"",
+    "serve:server": "cd server && node dist/index.js",
+    "build:server": "cd server && tsc -p server/tsconfig.json",
+    "dev:server": "cd server && ts-node-dev --respawn src/index.ts",
+    "serve:web": "cd web && ng serve --port 4200 --host 0.0.0.0 --disable-host-check"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "FraudOut full-stack app",
+  "devDependencies": {
+    "concurrently": "^9.0.1",
+    "wait-on": "^7.2.0"
+  }
+}

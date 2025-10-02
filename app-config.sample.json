@@ -1,0 +1,21 @@
+{
+  "envName": "development",
+  "server": {
+    "port": 8080,
+    "origin": "http://localhost:4200",
+    "jwtSecret": "your-jwt-secret-key-here",
+    "uploadsDir": "./uploads"
+  },
+  "db": {
+    "client": "mysql2",
+    "host": "localhost",
+    "port": 3306,
+    "user": "your-db-user",
+    "password": "your-db-password",
+    "database": "fraudout"
+  },
+  "frontend": {
+    "apiBaseUrl": "http://localhost:8080/api",
+    "wsUrl": "ws://localhost:8080"
+  }
+}
